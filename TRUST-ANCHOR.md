@@ -2,8 +2,16 @@
 
 This document publishes the fingerprint of the Ed25519 public key that signs
 IntelXview AI Control Plane decision evidence. Its purpose is to let you
-confirm that the public key shipped inside an evidence pack is **ours**, and
-not one an attacker generated along with matching evidence.
+confirm that the public key shipped inside an evidence pack is **the key this
+anchor publishes**, and not one an attacker generated along with matching
+evidence.
+
+Note the limit in that sentence. Matching this fingerprint does not establish
+that the key belongs to IntelXview Limited as a legal entity — this anchor is
+published from a GitHub account we control, so it moves the question rather
+than answering it. `TRUST-MODEL.md` sets out why attribution needs the
+contractual key schedule instead, and this document should not be read as
+providing it.
 
 ## The fingerprint
 
@@ -30,8 +38,8 @@ openssl pkey -pubin -in key.pem -pubout -outform DER | sha256sum
 ```
 
 The output must equal the SPKI fingerprint above. If it does not, **the pack
-you hold was not signed by us** — stop and contact us through a channel you
-already trust.
+you hold was not signed by the key this anchor publishes** — stop and contact
+us through a channel you already trust.
 
 This document is layer 3's interim publication channel. For how it fits with
 the other layers — integrity, discovery, attribution and transparency — and
