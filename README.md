@@ -8,8 +8,10 @@ place an external reviewer can actually reach.
 explains how to check it against any evidence pack.
 [`TRUST-MODEL.md`](TRUST-MODEL.md) describes the four layers it sits in.
 
-This repository contains four files: those two documents, this README, and the
-release signing public key.
+This repository contains five files: those two documents, this README, the
+release signing public key, and `allowed_signers` — which pairs the key with
+the principal `security@intelxview.com` so you can verify the tag without
+retyping anything.
 
 ## Why this repository exists
 
