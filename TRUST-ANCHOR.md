@@ -83,6 +83,15 @@ against. The signed tag `trust-anchor-ev-k2` still carries the earlier text;
 the tag's purpose is to attest the *fingerprint*, which is unchanged, so that
 attestation remains valid and has deliberately not been re-issued.
 
+**Note for readers of the public copy.** The sentence above concerns the tag in
+our *private* repository. The tag in *this* repository is a different object
+and it **was** re-issued once, on 2026-08-05, a few hours after first
+publication and before any external party had consumed it: the original message
+claimed this document was byte-identical to the private one, which was false —
+this copy is current and the private one retains an older discovery URL. A
+signed object asserting something untrue is worse than a young object being
+replaced, so it was corrected. It will not move again.
+
 **The web page and the DNS record are discovery mechanisms, not proof.** Both
 reduce to control of `intelxview.com`. An attacker holding our DNS or Cloudflare
 account could change both at once — they are two *paths* to the same root, not

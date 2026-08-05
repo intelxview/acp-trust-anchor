@@ -12,7 +12,7 @@ the one below it**.
 | Layer | Question it answers | Mechanism | Status |
 |---|---|---|---|
 | 1. Integrity | Has this record changed since it was signed? | Ed25519 signature over a hash-chained canonical payload | **Live** |
-| 2. Discovery | Where do I find the key I should check against? | `/trust` page, DNS TXT | **Partial** — page not yet written |
+| 2. Discovery | Where do I find the key I should check against? | `/trust` page, DNS TXT | **Live** — both published 2026-08-05; discovery only, both under our domain control |
 | 3. Attribution | Whose key is it? | Contractual key schedule; OV certificate to follow | **Contractual only** |
 | 4. Transparency | Could a key have been swapped without anyone noticing? | Public append-only log (Sigstore/Rekor) | **Not built** — #498 |
 
@@ -29,7 +29,7 @@ cannot be relabelled onto a different decision.
 
 **How.** `payload_hash = SHA-256(parent_hash_ascii || canonical_json(payload))`,
 signed with Ed25519. `canonical_json` is fixed by
-[CANONICAL-JSON-SPEC.md](../architecture/canonical-json-and-payload-hash.md) —
+`CANONICAL-JSON-SPEC.md` (shipped in the evidence pack; not in this repository) —
 a written specification, not whatever a JSON library happens to emit. Both
 `decision_id` and `signer_key_id` are inside the signed payload, so a record
 cannot be re-attributed to another decision or another key.
