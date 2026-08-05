@@ -83,14 +83,21 @@ against. The signed tag `trust-anchor-ev-k2` still carries the earlier text;
 the tag's purpose is to attest the *fingerprint*, which is unchanged, so that
 attestation remains valid and has deliberately not been re-issued.
 
-**Note for readers of the public copy.** The sentence above concerns the tag in
-our *private* repository. The tag in *this* repository is a different object
-and it **was** re-issued once, on 2026-08-05, a few hours after first
-publication and before any external party had consumed it: the original message
-claimed this document was byte-identical to the private one, which was false —
-this copy is current and the private one retains an older discovery URL. A
-signed object asserting something untrue is worse than a young object being
-replaced, so it was corrected. It will not move again.
+**Note for readers of the public copy.** The paragraph above concerns the tag
+in our *private* repository. The tag in *this* repository is a different object,
+and it was **replaced twice during initial publication on 2026-08-05** — once
+because the original message wrongly claimed this document was byte-identical
+to the private copy, and once because this document and the tag message
+disagreed about how many times it had been replaced.
+
+Two honest caveats. Git does not retain the objects a force-pushed tag
+previously pointed at, so **you cannot verify that history from this
+repository** — you have our account of it and the current object, nothing more.
+And we cannot know whether anyone fetched an earlier version; an earlier note
+here asserted that nobody had, which was not something we could establish.
+
+The fingerprint has been identical in every version. That is the value the tag
+exists to attest, and it is the value you should compare.
 
 **The web page and the DNS record are discovery mechanisms, not proof.** Both
 reduce to control of `intelxview.com`. An attacker holding our DNS or Cloudflare
