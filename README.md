@@ -32,8 +32,8 @@ cd acp-trust-anchor
 # this repository, so a reader who takes the key from here is trusting us. Use
 # it to check the mechanism; use an independently obtained copy to establish
 # ownership.
-printf 'atabbiruka@gmail.com %s\n' "$(cat acp-release-signing-key.pub)" \
-  > /tmp/acp-allowed-signers
+# This repository ships allowed_signers with the organisational principal.
+cp allowed_signers /tmp/acp-allowed-signers
 
 git -c gpg.ssh.allowedSignersFile=/tmp/acp-allowed-signers \
     verify-tag trust-anchor-ev-k2

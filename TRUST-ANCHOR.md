@@ -104,8 +104,26 @@ repository** — you have our account of it and the current object, nothing more
 And we cannot know whether anyone fetched an earlier version; an earlier note
 here asserted that nobody had, which was not something we could establish.
 
-The fingerprint has been identical in every version. That is the value the tag
-exists to attest, and it is the value you should compare.
+**2026-08-05, third replacement — signing identity.** The release-signing
+identity published here moved from a personal address to
+`security@intelxview.com`, an organisational mailbox. **No key changed.** The
+same Ed25519 key signs this tag as before, and any signature you have already
+verified remains valid; only the principal we publish alongside it changed.
+
+An earlier version of this note said the tag "will not move again". That was a
+promise we could not keep and should not have made — it moved for this
+rotation. What we can say instead, and can be held to: **every replacement so
+far has removed a statement that was untrue or published an identity that was
+not organisational, and the fingerprint has been identical in every version.**
+That fingerprint is the value the tag exists to attest, and it is the value you
+should compare.
+
+Why the principal is not a cryptographic claim: the principal is a label in the
+allowed-signers file the *verifier* supplies. Publishing
+`security@intelxview.com` states which identity we ask you to associate with
+this key. It does not prove the mailbox controls it. The key comment and the
+tagger recorded inside older Git objects still show the personal address, and
+a reviewer inspecting raw objects will see that.
 
 **The web page and the DNS record are discovery mechanisms, not proof.** Both
 reduce to control of `intelxview.com`. An attacker holding our DNS or Cloudflare
