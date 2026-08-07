@@ -189,3 +189,58 @@ signed and independently verifiable. Evidence recorded before that date is
 HMAC-signed: verifying it requires a shared secret that would also permit
 forging it, so we do not publish one and do not claim those records are
 independently verifiable.
+
+## Demonstration keys
+
+Keys in this section sign **sanitised public sample packs only**. They never
+sign customer or production evidence, and evidence signed by them is not
+production evidence. The separation is deliberate: signing synthetic records
+with the production evidence key would make a demonstration
+cryptographically indistinguishable from a real customer record, so a
+demonstration gets its own key and its own fingerprint.
+
+| Field | Value |
+|---|---|
+| Key id | `ev-demo-k1` |
+| Algorithm | Ed25519 (RFC 8032) |
+| Raw public key | `33b9f891f9640443f1a2c0affdcb112ab2ee6b32b6be9d080351046eb5ad0f77` |
+| **SPKI SHA-256 fingerprint** | `8ccc4ca9d0b7be1a436f344df80e011a2b14bb81cfef9e400e3855ee5fda3a2d` |
+| Active from | 2026-08-07 |
+| **Scope** | **Sanitised public sample packs only — never customer or production evidence** |
+
+This is **not** `ev-k2`. The two are unrelated keys with unrelated
+fingerprints, and a pack signed by `ev-demo-k1` says nothing about custody of
+the production evidence key.
+
+The private half is held separately from production key material and is never
+published.
+
+### Check it yourself
+
+The published pack ships its own public key. Confirm it is the key named here:
+
+```bash
+curl -sO https://www.intelxview.com/evidence/acp-ed25519-pack/verification-key.json
+PUB=$(jq -r .public verification-key.json)
+
+{ printf '302a300506032b6570032100%s' "$PUB" | xxd -r -p | base64 -w0 \
+    | sed -e '1s/^/-----BEGIN PUBLIC KEY-----\n/' -e 's/$/\n-----END PUBLIC KEY-----/'
+  printf '\n'; } > demo-key.pem
+
+openssl pkey -pubin -in demo-key.pem -pubout -outform DER | sha256sum
+```
+
+The output must equal the SPKI fingerprint above. If it does not, the pack you
+hold was not signed by the key this section publishes.
+
+### What a passing demonstration establishes
+
+It establishes the **mechanism** and the **public verification journey**: that
+records carry Ed25519 signatures, that the hash chain recomputes, and that a
+signed chain head detects truncation.
+
+It does **not** establish production-key custody, and it does **not** establish
+that IntelXview Limited is the holder of any key here. As with `ev-k2`, this
+document is published from an account we control, so matching a fingerprint
+demonstrates key control rather than legal identity. `TRUST-MODEL.md` sets out
+why attribution needs the contractual key schedule instead.
