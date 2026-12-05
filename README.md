@@ -21,25 +21,31 @@ an anonymous clone failed. The trust layer was, in practice, unreachable by the
 people it was written for. An independent review found that, and this
 repository is the fix.
 
-## Verifying the tag
+## Verifying the tags
 
-The tag `trust-anchor-ev-k2` is SSH-signed. To check it:
+Each key has its own SSH-signed tag:
+
+- `trust-anchor-ev-k3`: the **active** evidence signing key.
+- `trust-anchor-mcp-release-a8cd62e3df6eec10`: the MCP server download signing key (a separate key).
+- `trust-anchor-ev-k2`: the **withdrawn** evidence key. It is kept because a tag someone may already have verified should not move.
+
+Take the tag-signing key from GitHub's record of the signing account, not from
+this repository. GitHub serves that list, so the check does not depend on
+anything IntelXview hosts:
 
 ```bash
 git clone --quiet https://github.com/intelxview/acp-trust-anchor
 cd acp-trust-anchor
-
-# Verify against a key you obtained through a channel you already trust.
-# acp-release-signing-key.pub in this repo is DISCOVERY, not proof: we control
-# this repository, so a reader who takes the key from here is trusting us. Use
-# it to check the mechanism; use an independently obtained copy to establish
-# ownership.
-# This repository ships allowed_signers with the organisational principal.
-cp allowed_signers /tmp/acp-allowed-signers
-
-git -c gpg.ssh.allowedSignersFile=/tmp/acp-allowed-signers \
-    verify-tag trust-anchor-ev-k2
+curl -fsS https://api.github.com/users/atabbiruka/ssh_signing_keys \
+  | jq -r '.[] | "security@intelxview.com " + .key' > /tmp/acp-signers-from-github
+git -c gpg.ssh.allowedSignersFile=/tmp/acp-signers-from-github verify-tag trust-anchor-ev-k3
+git -c gpg.ssh.allowedSignersFile=/tmp/acp-signers-from-github verify-tag trust-anchor-mcp-release-a8cd62e3df6eec10
 ```
+
+Each must print `Good "git" signature`. Then read the fingerprints from the
+tagged object (`git show trust-anchor-ev-k3:TRUST-ANCHOR.md`), not from the
+working tree. `allowed_signers` in this repository is a convenience copy of
+the same key, and it is discovery, not proof.
 
 ## What this does and does not establish
 

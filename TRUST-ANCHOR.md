@@ -2,9 +2,8 @@
 
 This document publishes the fingerprint of the Ed25519 public key that signs
 IntelXview AI Control Plane decision evidence. Its purpose is to let you
-confirm that the public key shipped inside an evidence pack is **the key this
-anchor publishes**, and not one an attacker generated along with matching
-evidence.
+confirm that the public key shipped inside an evidence pack is **ours**, and
+not one an attacker generated along with matching evidence.
 
 Note the limit in that sentence. Matching this fingerprint does not establish
 that the key belongs to IntelXview Limited as a legal entity — this anchor is
@@ -13,33 +12,121 @@ than answering it. `TRUST-MODEL.md` sets out why attribution needs the
 contractual key schedule instead, and this document should not be read as
 providing it.
 
-## The fingerprint
+> ### The active key is `ev-k3`
+>
+> **`ev-k3` has been the active signer since 2026-08-23.** Its fingerprint is
+> in the schedule below, and this file is anchored by the signed git tag
+> `trust-anchor-ev-k3`. Verify the tag with `git verify-tag trust-anchor-ev-k3`
+> before relying on the fingerprint.
+>
+> **A fingerprint match against `ev-k2` is not verification of a current
+> evidence pack.** `ev-k2` is withdrawn — see the schedule.
 
-| Field | Value |
-|---|---|
-| Key id | `ev-k2` |
-| Algorithm | Ed25519 (RFC 8032) |
-| Raw public key | `eee8a10f17176877ca181c96b2798690331ac5b44a7f243c554b94077d96b371` |
-| **SPKI SHA-256 fingerprint** | `05ba016c7e7db42bd8b5b99d593117a8d32e9217f55bffb3d87007073b69fb51` |
-| Active from | 2026-08-04 |
+## The key schedule
+
+Each key below is published with its state. **The state is the point**: a
+signature made under a withdrawn key is not evidence of origin, and until
+this change was deployed (written 2026-09-03, shipped from card #6242) this
+document named a single key with no state at all, so a reader
+had no way to tell the two apart.
+
+| Key id | Algorithm | Signed from | Signed until | State | SPKI SHA-256 fingerprint |
+|---|---|---|---|---|---|
+| `ev-k2` | Ed25519 | 2026-08-04 | 2026-08-23 | **Withdrawn** | `05ba016c7e7db42bd8b5b99d593117a8d32e9217f55bffb3d87007073b69fb51` |
+| `ev-k3` | Ed25519 | 2026-08-23 | — | **Active** | `aff6735e6cd367a08b709e2dda953f812e1e30210d60d0b89149762c2c88fa75` |
+
+`ev-k3`'s raw public key is
+`6e962371ab78d9aaedc4eb27383c23d4a01c761db0172a74217c6a0431c516ba`.
+`ev-k2`'s raw public key is
+`eee8a10f17176877ca181c96b2798690331ac5b44a7f243c554b94077d96b371`.
+
+**What "withdrawn" means here.** The private half of `ev-k2` appeared in an
+operator session on 2026-08-23 and was withdrawn from the keyring that same day.
+Records it signed have not been altered and still verify arithmetically — but
+anyone who obtained that key could have produced them, so they are **not proof
+of origin**. `/.well-known/acp-verification-key.json` marks the key
+`"status": "withdrawn"`, and the offline verifier reports rows signed under it
+as `PASS WITH WITHDRAWN SIGNING KEY — NOT PROOF OF ORIGIN` rather than as a
+clean pass.
+
+## Where this document is published
+
+This file is mirrored, with identical content, in the **public** repository
+`https://github.com/intelxview/acp-trust-anchor`, under a signed tag of the
+same name. That repository is readable anonymously — no account, no
+credentials — and it is the copy an external reviewer should use.
+
+Until 2026-08-05 the anchor existed only in our private main repository. The
+evidence pack instructed reviewers to verify a signed tag they could not
+retrieve; an anonymous clone failed. An independent reviewer found it after
+eleven rounds had missed it, because every previous run stopped at the
+placeholder-key guard before reaching the clone.
+
+The `trust-anchor-ev-k2` tag in the private repository is deliberately
+unchanged and has not been re-issued: an object someone may already have verified should not move.
 
 ## Check it yourself
 
-From the `acp-verification-key.json` in any evidence pack:
+From the `acp-verification-key.json` in any evidence pack. **Resolve the key by
+its declared state, never by a hardcoded id** — the id changes at every
+rotation, and this command must keep selecting the key that signs today:
 
 ```bash
-PUB=$(jq -r '."ev-k2".public' acp-verification-key.json)
+set -euo pipefail
+# 0. The two values the signed trust anchor publishes for the ACTIVE key.
+#    If the anchor has no fingerprint for it, EXPECTED_FPR stays empty: STOP.
+EXPECTED_KEY_ID="ev-k3"
+EXPECTED_FPR="aff6735e6cd367a08b709e2dda953f812e1e30210d60d0b89149762c2c88fa75"
+[ -n "$EXPECTED_FPR" ] || { echo "no published anchor for active key $EXPECTED_KEY_ID — STOP"; exit 2; }
 
-{ printf '302a300506032b6570032100%s' "$PUB" | xxd -r -p | base64 -w0 \
-    | sed -e '1s/^/-----BEGIN PUBLIC KEY-----\n/' -e 's/$/\n-----END PUBLIC KEY-----/'
-  printf '\n'; } > key.pem
+# 1. Select the ACTIVE key; refuse unless there is exactly one.
+KEYRING=acp-verification-key.json
+ACTIVE_COUNT=$(jq '[to_entries[] | select(.value.status == "active")] | length' "$KEYRING")
+[ "$ACTIVE_COUNT" = "1" ] || { echo "expected exactly 1 active key, found $ACTIVE_COUNT — STOP"; exit 1; }
+KEY_ID=$(jq -r 'to_entries[] | select(.value.status == "active") | .key' "$KEYRING")
+PUB=$(jq -r 'to_entries[] | select(.value.status == "active") | .value.public' "$KEYRING")
+ALG=$(jq -r 'to_entries[] | select(.value.status == "active") | .value.alg' "$KEYRING")
 
-openssl pkey -pubin -in key.pem -pubout -outform DER | sha256sum
+# 2. The active key must be the one the anchor names.
+[ "$KEY_ID" = "$EXPECTED_KEY_ID" ] || { echo "active key is $KEY_ID but the anchor names $EXPECTED_KEY_ID — STOP"; exit 1; }
+[ "$ALG" = "ed25519" ] || { echo "active key $KEY_ID has alg $ALG, not ed25519 — STOP"; exit 1; }
+printf '%s' "$PUB" | grep -Eqx '[0-9a-f]{64}' || { echo "public key for $KEY_ID is not 64 lowercase hex characters — STOP"; exit 1; }
+
+# 3. Its SPKI SHA-256 fingerprint must equal the anchored one.
+FPR=$(printf '302a300506032b6570032100%s' "$PUB" | xxd -r -p | sha256sum | cut -d' ' -f1)
+[ "$FPR" = "$EXPECTED_FPR" ] || { echo "fingerprint $FPR for $KEY_ID does not match the anchor $EXPECTED_FPR — STOP"; exit 1; }
+echo "MATCH: $KEY_ID $FPR"
 ```
 
-The output must equal the SPKI fingerprint above. If it does not, **the pack
-you hold was not signed by the key this anchor publishes** — stop and contact
-us through a channel you already trust.
+Fill `EXPECTED_KEY_ID` and `EXPECTED_FPR` from the **Active** row of the key
+schedule above (or from the signed tag in the public mirror). While that row
+has no fingerprint, `EXPECTED_FPR` stays empty and the command stops with exit
+code 2. That is deliberate: there is nothing yet to compare against.
+
+The command prints `MATCH` and exits 0 **only** when all of these hold. Any
+other outcome stops with a non-zero exit code; do not fall back to another key.
+
+* **Exactly one key is `active`.** None, or more than one, means the keyring is
+  not in a state this procedure can interpret.
+* **The active key id is the one the anchor names.** A different id means the
+  keyring and the anchor disagree: either we rotated without publishing an
+  anchor, or the keyring is not ours.
+* **Its fingerprint equals the anchored fingerprint.** A mismatch for the
+  anchored key id means **the pack you hold was not signed by us**.
+* **No anchor is published for the active key (exit 2).** That is our defect,
+  not evidence of tampering. Stop and request the fingerprint through a channel
+  you already trust.
+
+Only if the fingerprint for the active key id is published *and* does not match
+should you conclude that **the pack you hold was not signed by us**.
+
+> **Why this is not `jq -r '."ev-k2".public'` any more.** It was until this
+> change, although `ev-k2`'s private half had been withdrawn on 2026-08-23.
+> Following the instruction verbatim resolved the withdrawn key and produced a
+> clean PASS — a false assurance generated by our own documentation. An auditor
+> who deviated and substituted the live key instead hit the "was not signed by
+> us — stop" line above, against genuine evidence. Selecting by state rather
+> than by name removes both failures.
 
 This document is layer 3's interim publication channel. For how it fits with
 the other layers — integrity, discovery, attribution and transparency — and
@@ -59,7 +146,9 @@ exists to prevent.
 
 ### The DNS record is discovery, not corroboration
 
-Published 2026-08-05:
+Published 2026-08-05, and **stale**: it still names `ev-k2`, which was
+withdrawn on 2026-08-23. Reissuing it for `ev-k3` is an outstanding operator
+action; the signed `trust-anchor-ev-k3` tag, not this record, is the anchor.
 
 ```
 acp-trust-anchor.intelxview.com. TXT
@@ -68,7 +157,11 @@ acp-trust-anchor.intelxview.com. TXT
    anchor=git-tag:trust-anchor-ev-k2; note=discovery-only"
 ```
 
-Read it with `dig +short TXT acp-trust-anchor.intelxview.com`.
+Read it with `dig +short TXT acp-trust-anchor.intelxview.com`. **Until it is
+reissued for `ev-k3`, treat this record as a pointer to a withdrawn key**, not
+as corroboration of anything currently signing. It was never corroboration in
+the first place — see the heading — but a stale discovery record pointing at a
+withdrawn key is worse than none.
 
 **It does not make this anchor independently verifiable, and we will not claim
 it does.** The record is served from the same Cloudflare zone as
@@ -91,40 +184,6 @@ against. The signed tag `trust-anchor-ev-k2` still carries the earlier text;
 the tag's purpose is to attest the *fingerprint*, which is unchanged, so that
 attestation remains valid and has deliberately not been re-issued.
 
-**Note for readers of the public copy.** The paragraph above concerns the tag
-in our *private* repository. The tag in *this* repository is a different object,
-and it was **replaced twice during initial publication on 2026-08-05** — once
-because the original message wrongly claimed this document was byte-identical
-to the private copy, and once because this document and the tag message
-disagreed about how many times it had been replaced.
-
-Two honest caveats. Git does not retain the objects a force-pushed tag
-previously pointed at, so **you cannot verify that history from this
-repository** — you have our account of it and the current object, nothing more.
-And we cannot know whether anyone fetched an earlier version; an earlier note
-here asserted that nobody had, which was not something we could establish.
-
-**2026-08-05, third replacement — signing identity.** The release-signing
-identity published here moved from a personal address to
-`security@intelxview.com`, an organisational mailbox. **No key changed.** The
-same Ed25519 key signs this tag as before, and any signature you have already
-verified remains valid; only the principal we publish alongside it changed.
-
-An earlier version of this note said the tag "will not move again". That was a
-promise we could not keep and should not have made — it moved for this
-rotation. What we can say instead, and can be held to: **every replacement so
-far has removed a statement that was untrue or published an identity that was
-not organisational, and the fingerprint has been identical in every version.**
-That fingerprint is the value the tag exists to attest, and it is the value you
-should compare.
-
-Why the principal is not a cryptographic claim: the principal is a label in the
-allowed-signers file the *verifier* supplies. Publishing
-`security@intelxview.com` states which identity we ask you to associate with
-this key. It does not prove the mailbox controls it. The key comment and the
-tagger recorded inside older Git objects still show the personal address, and
-a reviewer inspecting raw objects will see that.
-
 **The web page and the DNS record are discovery mechanisms, not proof.** Both
 reduce to control of `intelxview.com`. An attacker holding our DNS or Cloudflare
 account could change both at once — they are two *paths* to the same root, not
@@ -135,11 +194,24 @@ source quoted twice.
 root. Use the page or DNS to *find* the fingerprint quickly; confirm it against
 the signed tag before you rely on it for anything that matters.
 
-Verify the git anchor:
+Verify the git anchor, taking the tag-signing key from GitHub's record of our
+account rather than from us. GitHub, not IntelXview, serves that list, so this
+check does not rely on `intelxview.com`, this page or the repository content:
 
 ```bash
-git verify-tag trust-anchor-ev-k2
+set -euo pipefail
+git clone --quiet https://github.com/intelxview/acp-trust-anchor
+cd acp-trust-anchor
+# Signing keys GitHub has verified for the account that signs our anchor tags.
+curl -fsS https://api.github.com/users/atabbiruka/ssh_signing_keys \
+  | jq -r '.[] | "security@intelxview.com " + .key' > /tmp/acp-signers-from-github
+git -c gpg.ssh.allowedSignersFile=/tmp/acp-signers-from-github \
+  verify-tag trust-anchor-ev-k3          # must print: Good "git" signature
+git show trust-anchor-ev-k3:TRUST-ANCHOR.md | grep aff6735e6cd367a08b709e2dda953f812e1e30210d60d0b89149762c2c88fa75
 ```
+
+Read the fingerprint from the **tagged object** (`git show <tag>:TRUST-ANCHOR.md`),
+not from the working tree or this page.
 
 The signing key is `SHA256:M86Gi9cqW7xE0wvLnS3bbJFQN5S4eViAEbueDH4ZfZU`
 (Ed25519). It signs releases; it never signs evidence. Compromising the
@@ -171,16 +243,52 @@ have published, on channels an attacker would have to compromise separately.
 
 ## Key rotation
 
-**Only the currently active key is published here.** When a key is rotated,
-this file, the `/trust` page and the DNS record are updated together, and a new
-signed tag is created.
+**Every key that has signed evidence is published here, with its state.** When
+a key is rotated, this file, the `/trust` page and the DNS record are updated
+together, and a new signed tag is created for the new key. The previous tag
+stays in place: it remains the anchor for evidence signed under the old key.
 
-The consequence, stated plainly: if you hold evidence signed by a key that has
-since been rotated out, this document will not carry the fingerprint you need.
-Older evidence remains cryptographically valid — every key that has ever signed
-stays in the verification keyring — but you would need to request the
-fingerprint for that key from us directly. We accepted that trade for a page
-that is unambiguous about which key is current.
+This reverses the previous policy, which was *"only the currently active key is
+published here"*. That policy was wrong twice over, and the second way is a
+security defect rather than an inconvenience:
+
+1. A reader holding evidence signed by a rotated-out key had to contact us for
+   its fingerprint — so the one document meant to make verification
+   self-service did not cover most of the evidence in existence.
+2. Worse, the page did not in fact hold the *active* key. `ev-k2` was published
+   as "the currently active key" from 2026-08-04 and stayed published after its
+   private half was withdrawn on 2026-08-23 and `ev-k3` took over. A policy of
+   publishing one unlabelled key gives a reader no way to detect that it has
+   gone stale — the page looks identical either way.
+
+A published state is what makes the difference visible. Publishing every key is
+what makes the page usable for the evidence people actually hold.
+
+## MCP server download signing key (a separate key)
+
+The MCP server package offered on `/mcp` is signed at release with its own
+Ed25519 key. It signs nothing else, and it is not an evidence key: a match here
+says nothing about evidence, and the evidence keys above say nothing about the
+download.
+
+| Key id | Algorithm | Signs from | State | SPKI SHA-256 fingerprint |
+|---|---|---|---|---|
+| `mcp-release-a8cd62e3df6eec10` | Ed25519 | the first release after 2026-12-05 | **Active** | `150746698aaafec077cdb59dfda910021b7aeb736ada4e6ee27e48275f62a022` |
+
+It is anchored by the signed tag `trust-anchor-mcp-release-a8cd62e3df6eec10`
+in the public mirror. Verify that tag exactly as above, then check a download:
+
+```bash
+git show trust-anchor-mcp-release-a8cd62e3df6eec10:TRUST-ANCHOR.md \
+  | grep 150746698aaafec077cdb59dfda910021b7aeb736ada4e6ee27e48275f62a022
+curl -fsSO https://controller.intelxview.com/keys/acp-mcp-release-signing-key.pem
+openssl pkey -pubin -in acp-mcp-release-signing-key.pem -outform DER | sha256sum   # must equal the fingerprint
+openssl pkeyutl -verify -pubin -inkey acp-mcp-release-signing-key.pem -rawin \
+  -in acp-mcp-server.tar.gz -sigfile acp-mcp-server.tar.gz.sig                   # must print: Signature Verified Successfully
+```
+
+Packages published before this key was used carried an HMAC "signature" made
+with a public key, so anyone could forge it. They cannot be verified this way.
 
 ## Scope
 
@@ -208,7 +316,7 @@ demonstration gets its own key and its own fingerprint.
 | Active from | 2026-08-07 |
 | **Scope** | **Sanitised public sample packs only — never customer or production evidence** |
 
-This is **not** `ev-k2`. The two are unrelated keys with unrelated
+This is **not** an evidence key (`ev-k2`, `ev-k3`). The two are unrelated keys with unrelated
 fingerprints, and a pack signed by `ev-demo-k1` says nothing about custody of
 the production evidence key.
 
@@ -240,7 +348,7 @@ records carry Ed25519 signatures, that the hash chain recomputes, and that a
 signed chain head detects truncation.
 
 It does **not** establish production-key custody, and it does **not** establish
-that IntelXview Limited is the holder of any key here. As with `ev-k2`, this
+that IntelXview Limited is the holder of any key here. As with the evidence keys, this
 document is published from an account we control, so matching a fingerprint
 demonstrates key control rather than legal identity. `TRUST-MODEL.md` sets out
 why attribution needs the contractual key schedule instead.
