@@ -15,9 +15,11 @@ providing it.
 > ### The active key is `ev-k3`
 >
 > **`ev-k3` has been the active signer since 2026-08-23.** Its fingerprint is
-> in the schedule below, and this file is anchored by the signed git tag
-> `trust-anchor-ev-k3`. Verify the tag with `git verify-tag trust-anchor-ev-k3`
-> before relying on the fingerprint.
+> in the schedule below and in the signed git tag `trust-anchor-ev-k3`. Verify
+> the tag (see "Discovery versus trust") before relying on the fingerprint.
+> **The signed tags authenticate the fingerprints only.** The explanatory text
+> is maintained on the public repository's main branch and may be newer than
+> the copy inside a tag; where the two differ, the text on main applies.
 >
 > **A fingerprint match against `ev-k2` is not verification of a current
 > evidence pack.** `ev-k2` is withdrawn — see the schedule.
@@ -51,9 +53,11 @@ clean pass.
 
 ## Where this document is published
 
-This file is mirrored, with identical content, in the **public** repository
-`https://github.com/intelxview/acp-trust-anchor`, under a signed tag of the
-same name. That repository is readable anonymously — no account, no
+This file is mirrored, with identical content, on the main branch of the
+**public** repository `https://github.com/intelxview/acp-trust-anchor`. Each
+key also has a signed tag there (`trust-anchor-<key-id>`). A tag fixes the
+fingerprint at the time it was signed; the prose inside a tag is not updated
+afterwards, so read fingerprints from the tag and explanations from main. That repository is readable anonymously — no account, no
 credentials — and it is the copy an external reviewer should use.
 
 Until 2026-08-05 the anchor existed only in our private main repository. The
@@ -350,9 +354,10 @@ shipped with the pack is not the key this section publishes.
 
 ### What a passing demonstration establishes
 
-It establishes the **mechanism** and the **public verification journey**: that
-records carry Ed25519 signatures, that the hash chain recomputes, and that a
-signed chain head detects truncation.
+The steps above establish only that the key shipped with the sample pack is
+the demonstration key published here. Checking the records' signatures, the
+hash chain and the signed chain head is done with the offline verifier that
+ships with the pack; only that run demonstrates the mechanism.
 
 It does **not** establish production-key custody, and it does **not** establish
 that IntelXview Limited is the holder of any key here. As with the evidence keys, this
