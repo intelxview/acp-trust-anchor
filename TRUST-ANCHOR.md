@@ -71,7 +71,9 @@ unchanged and has not been re-issued: an object someone may already have verifie
 
 ## Check it yourself
 
-From the `acp-verification-key.json` in any evidence pack. **Resolve the key by
+From the `acp-verification-key.json` in any Ed25519-signed evidence pack
+(see "Scope": records before 2026-08-04 are HMAC-signed and cannot be checked
+this way). **Resolve the key by
 its declared state, never by a hardcoded id** — the id changes at every
 rotation, and this command must keep selecting the key that signs today:
 

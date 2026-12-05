@@ -5,7 +5,8 @@ Ed25519 key that signs IntelXview AI Control Plane decision evidence, in a
 place an external reviewer can actually reach.
 
 **Read [`TRUST-ANCHOR.md`](TRUST-ANCHOR.md).** It carries the fingerprint and
-explains how to check it against any evidence pack.
+explains how to check it against an Ed25519-signed evidence pack (records
+from before 2026-08-04 are HMAC-signed and cannot be checked this way).
 [`TRUST-MODEL.md`](TRUST-MODEL.md) describes the four layers it sits in.
 
 This repository contains five files: those two documents, this README, the
