@@ -112,13 +112,16 @@ other outcome stops with a non-zero exit code; do not fall back to another key.
   keyring and the anchor disagree: either we rotated without publishing an
   anchor, or the keyring is not ours.
 * **Its fingerprint equals the anchored fingerprint.** A mismatch for the
-  anchored key id means **the pack you hold was not signed by us**.
+  anchored key id means **the key shipped with the pack is not the key we
+  published**, so do not trust the pack's signatures.
 * **No anchor is published for the active key (exit 2).** That is our defect,
   not evidence of tampering. Stop and request the fingerprint through a channel
   you already trust.
 
 Only if the fingerprint for the active key id is published *and* does not match
-should you conclude that **the pack you hold was not signed by us**.
+should you conclude that **the key shipped with the pack is not ours**. This
+command checks the key, not the signatures: verify the pack's signatures
+against the matching key with the offline verifier before relying on them.
 
 > **Why this is not `jq -r '."ev-k2".public'` any more.** It was until this
 > change, although `ev-k2`'s private half had been withdrawn on 2026-08-23.
@@ -238,14 +241,18 @@ have published, on channels an attacker would have to compromise separately.
   one. Moving the anchor to a public transparency log such as Sigstore/Rekor —
   append-only and operated by neither us nor a vendor we choose — is tracked
   and is the intended end state.
-- **Nothing here attests that a decision was correct.** It binds a key to an
-  organisation. Correctness of judgement is a different question entirely.
+- **Nothing here attests that a decision was correct.** It binds evidence to
+  a published key, and the key to the account that signs these tags, not to
+  IntelXview Limited as a legal entity (see the note at the top). Correctness
+  of judgement is a different question entirely.
 
 ## Key rotation
 
 **Every key that has signed evidence is published here, with its state.** When
-a key is rotated, this file, the `/trust` page and the DNS record are updated
-together, and a new signed tag is created for the new key. The previous tag
+a key is rotated, this file, the `/trust` page and the DNS record are meant to
+be updated together, and a new signed tag is created for the new key. On
+2026-12-05 the DNS record still names `ev-k2`: treat DNS as stale until it
+names `ev-k3`, and rely on the signed tag. The previous tag
 stays in place: it remains the anchor for evidence signed under the old key.
 
 This reverses the previous policy, which was *"only the currently active key is
@@ -338,8 +345,8 @@ PUB=$(jq -r .public verification-key.json)
 openssl pkey -pubin -in demo-key.pem -pubout -outform DER | sha256sum
 ```
 
-The output must equal the SPKI fingerprint above. If it does not, the pack you
-hold was not signed by the key this section publishes.
+The output must equal the SPKI fingerprint above. If it does not, the key
+shipped with the pack is not the key this section publishes.
 
 ### What a passing demonstration establishes
 
