@@ -254,7 +254,7 @@ have published, on channels an attacker would have to compromise separately.
 
 ## Key rotation
 
-**Every key that has signed evidence is published here, with its state.** When
+**Every Ed25519 key that has signed evidence is published here, with its state** (the older HMAC key is not, because publishing it would allow forgery). When
 a key is rotated, this file, the `/trust` page and the DNS record are meant to
 be updated together, and a new signed tag is created for the new key. On
 2026-12-05 the DNS record still names `ev-k2`: treat DNS as stale until it
