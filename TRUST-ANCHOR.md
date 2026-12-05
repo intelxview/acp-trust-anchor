@@ -53,8 +53,11 @@ clean pass.
 
 ## Where this document is published
 
-This file is mirrored, with identical content, on the main branch of the
-**public** repository `https://github.com/intelxview/acp-trust-anchor`. Each
+This file is mirrored on the main branch of the **public** repository
+`https://github.com/intelxview/acp-trust-anchor`. The mirror is updated after
+each change here is approved, so it can lag; do not assume the two are
+identical, and where they differ on a key's state, treat the key as not
+active. Each
 key also has a signed tag there (`trust-anchor-<key-id>`). A tag fixes the
 fingerprint at the time it was signed; the prose inside a tag is not updated
 afterwards, so read fingerprints from the tag and explanations from main. That repository is readable anonymously — no account, no
@@ -279,29 +282,34 @@ what makes the page usable for the evidence people actually hold.
 
 ## MCP server download signing key (a separate key)
 
-The MCP server package offered on `/mcp` is signed at release with its own
-Ed25519 key. It signs nothing else, and it is not an evidence key: a match here
-says nothing about evidence, and the evidence keys above say nothing about the
-download.
+No MCP server download signing key is active. The download on `/mcp` is
+paused, and stays paused until a replacement key is published here.
 
-| Key id | Algorithm | Signs from | State | SPKI SHA-256 fingerprint |
+The download key is separate from the evidence keys: a match here says nothing
+about evidence, and the evidence keys above say nothing about the download.
+
+| Key id | Algorithm | Used | State | SPKI SHA-256 fingerprint |
 |---|---|---|---|---|
-| `mcp-release-a8cd62e3df6eec10` | Ed25519 | the first release after 2026-12-05 | **Active** | `150746698aaafec077cdb59dfda910021b7aeb736ada4e6ee27e48275f62a022` |
+| `mcp-release-a8cd62e3df6eec10` | Ed25519 | rehearsal runs only (our release records show no production release signed with it) | **Withdrawn 2026-12-05** | `150746698aaafec077cdb59dfda910021b7aeb736ada4e6ee27e48275f62a022` |
 
-It is anchored by the signed tag `trust-anchor-mcp-release-a8cd62e3df6eec10`
-in the public mirror. Verify that tag exactly as above, then check a download:
+**Why it was withdrawn.** The private half was created on 2026-09-09 and kept
+in a secrets store that had no access log, so we cannot show who could have
+read it. Until 2026-12-05 it was also readable by any branch build of our
+release pipeline. Our release records show no production package signed
+with it, and we have no record of any customer holding a package that depends
+on it. **Do not trust any package signed
+with this key.**
 
-```bash
-git show trust-anchor-mcp-release-a8cd62e3df6eec10:TRUST-ANCHOR.md \
-  | grep 150746698aaafec077cdb59dfda910021b7aeb736ada4e6ee27e48275f62a022
-curl -fsSO https://controller.intelxview.com/keys/acp-mcp-release-signing-key.pem
-openssl pkey -pubin -in acp-mcp-release-signing-key.pem -outform DER | sha256sum   # must equal the fingerprint
-openssl pkeyutl -verify -pubin -inkey acp-mcp-release-signing-key.pem -rawin \
-  -in acp-mcp-server.tar.gz -sigfile acp-mcp-server.tar.gz.sig                   # must print: Signature Verified Successfully
-```
+Its signed tag `trust-anchor-mcp-release-a8cd62e3df6eec10` stays in the public
+mirror as the historical record of the fingerprint; it does not make the key
+valid.
 
-Packages published before this key was used carried an HMAC "signature" made
-with a public key, so anyone could forge it. They cannot be verified this way.
+A replacement key will be listed here, with its own signed tag, once its
+custody has been verified. Only then will downloads resume, each with an
+Ed25519 signature you can check with `openssl pkeyutl -verify`.
+
+Packages published before 2026-12-05 carried an HMAC "signature" made with a
+public key, so anyone could forge it. They cannot be verified.
 
 ## Scope
 

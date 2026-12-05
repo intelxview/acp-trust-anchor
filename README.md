@@ -27,7 +27,7 @@ repository is the fix.
 Each key has its own SSH-signed tag:
 
 - `trust-anchor-ev-k3`: the **active** evidence signing key.
-- `trust-anchor-mcp-release-a8cd62e3df6eec10`: the MCP server download signing key (a separate key).
+- `trust-anchor-mcp-release-a8cd62e3df6eec10`: the MCP server download signing key. **Withdrawn 2026-12-05; do not trust packages signed with it.** The tag is kept as the historical record of its fingerprint. No download key is active; a replacement will get its own tag.
 - `trust-anchor-ev-k2`: the **withdrawn** evidence key. It is kept because a tag someone may already have verified should not move.
 
 Take the tag-signing key from GitHub's record of the signing account, not from
